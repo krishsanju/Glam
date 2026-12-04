@@ -31,6 +31,16 @@ export const setArrived = async (bookingId: string): Promise<Booking> => {
   }
 };
 
+export const completeBooking = async (bookingId: string): Promise<Booking> => {
+  try {
+    const response = await apiClient.post(`/bookings/${bookingId}/complete`);
+    return response.data;
+  } catch (error) {
+    console.error('Failed to complete booking:', error);
+    throw error;
+  }
+};
+
 export const getActiveBooking = async (): Promise<Booking | null> => {
   try {
     const response = await apiClient.get<Booking>('/bookings/artist/me/active');

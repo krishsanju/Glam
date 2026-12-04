@@ -13,10 +13,20 @@ import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useBooking } from '../context/BookingContext';
 import { StyledButton } from '../components/StyledButton';
 import * as bookingService from '../services/bookingService';
+import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { RootStackParamList } from '../navigation/AppNavigator';
+
+type ActiveBookingScreenNavigationProp = StackNavigationProp<
+  RootStackParamList,
+  'ActiveBooking'
+>;
 
 export const ActiveBookingScreen = () => {
   const { activeBooking, setActiveBooking } = useBooking();
   const [isArriving, setIsArriving] = useState(false);
+  const [isCompleting, setIsCompleting] = useState(false);
+  const navigation = useNavigation<ActiveBookingScreenNavigationProp>();
 
   const handleArrived = async () => {
     if (!activeBooking) return;
@@ -30,6 +40,28 @@ export const ActiveBookingScreen = () => {
       Alert.alert('Error', 'Could not update status. Please try again.');
     } finally {
       setIsArriving(false);
+    }
+  };
+
+  const handleCompleteService = async () => {
+    if (!activeBooking) return;
+
+    setIsCompleting(true);
+    try {
+      await bookingService.completeBooking(activeBooking.id);
+      Alert.alert(
+        'Service Complete',
+        'The booking has been marked as complete.',
+      );
+      setActiveBooking(null);
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'Home' }],
+      });
+    } catch (error) {
+      Alert.alert('Error', 'Could not complete the service. Please try again.');
+    } finally {
+      setIsCompleting(false);
     }
   };
 
@@ -68,6 +100,28 @@ export const ActiveBookingScreen = () => {
     longitudeDelta: 0.02,
   };
 
+  const renderActionButton = () => {
+    if (status === 'ARRIVED') {
+      return (
+        <StyledButton
+          title="Complete Service"
+          onPress={handleCompleteService}
+          loading={isCompleting}
+          disabled={isCompleting}
+        />
+      );
+    }
+
+    return (
+      <StyledButton
+        title="I Have Arrived"
+        onPress={handleArrived}
+        loading={isArriving}
+        disabled={isArriving || status !== 'EN_ROUTE'}
+      />
+    );
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.mapContainer}>
@@ -81,24 +135,23 @@ export const ActiveBookingScreen = () => {
       </View>
 
       <View style={styles.detailsPanel}>
-        <Text style={styles.title}>En Route to {clientName}</Text>
+        <Text style={styles.title}>
+          {status === 'ARRIVED' ? `Servicing ${clientName}` : `En Route to ${clientName}`}
+        </Text>
         <Text style={styles.addressText}>
-          Navigate to the client's location.
+          {status === 'ARRIVED'
+            ? 'Service is in progress. Mark as complete when finished.'
+            : "Navigate to the client's location."}
         </Text>
 
         <StyledButton
           title="Open in Maps"
           onPress={openNavigation}
           style={styles.navButton}
+          disabled={status === 'ARRIVED'}
         />
 
-        <StyledButton
-          title="I Have Arrived"
-          onPress={handleArrived}
-          loading={isArriving}
-          disabled={isArriving || status === 'ARRIVED'}
-          style={status === 'ARRIVED' ? styles.disabledButton : {}}
-        />
+        {renderActionButton()}
       </View>
     </SafeAreaView>
   );
