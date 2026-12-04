@@ -22,7 +22,18 @@ export class ArtistMatchingService {
 
     try {
       await this.prisma.$transaction(async (tx) => {
-        const exclusionClause = 
+        // If the booking was rejected, reset it to PENDING before finding a new artist.
+        if (booking.status === BookingStatus.REJECTED) {
+          this.logger.log(
+            `Booking ${booking.id} was rejected. Resetting to PENDING to re-assign.`,
+          );
+          await tx.booking.update({
+            where: { id: booking.id },
+            data: { status: BookingStatus.PENDING, artistId: null },
+          });
+        }
+
+        const exclusionClause =
           excludeArtistIds.length > 0
             ? Prisma.sql`AND id NOT IN (${Prisma.join(excludeArtistIds)})`
             : Prisma.empty;
@@ -87,7 +98,6 @@ export class ArtistMatchingService {
             notificationPayload,
           );
           this.pushNotificationService.send(artistId, notificationPayload);
-
         } else {
           this.logger.log(
             `No available artists found for booking ${booking.id}. It will remain pending.`,

@@ -37,10 +37,10 @@ export class BookingsService {
     return booking;
   }
 
-  async respondToBooking(
+  private async getAndValidateBooking(
     bookingId: string,
     artistId: string,
-    status: typeof BookingStatus.ACCEPTED | typeof BookingStatus.REJECTED,
+    allowedStatuses: BookingStatus[],
   ): Promise<Booking> {
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
@@ -50,30 +50,73 @@ export class BookingsService {
       throw new NotFoundException(`Booking with ID ${bookingId} not found.`);
     }
 
-    if (booking.artistId !== artistId || booking.status !== 'ASSIGNED') {
+    if (booking.artistId !== artistId) {
       throw new ForbiddenException(
-        'You are not authorized to respond to this booking.',
+        'You are not authorized to perform this action on this booking.',
       );
     }
 
-    if (status === BookingStatus.ACCEPTED) {
-      return this.prisma.booking.update({
-        where: { id: bookingId },
-        data: { status: BookingStatus.ACCEPTED },
-      });
+    if (!allowedStatuses.includes(booking.status)) {
+      throw new ForbiddenException(
+        `Cannot perform this action. Booking status is '${
+          booking.status
+        }', but must be one of: ${allowedStatuses.join(', ')}.`,
+      );
     }
 
-    if (status === BookingStatus.REJECTED) {
-      // Reset booking and re-trigger matching, excluding the artist who rejected.
-      const updatedBooking = await this.prisma.booking.update({
-        where: { id: bookingId },
-        data: { status: BookingStatus.PENDING, artistId: null },
-      });
+    return booking;
+  }
 
-      // Asynchronously find another artist
-      this.artistMatchingService.findAndAssignArtist(updatedBooking, [artistId]);
+  async acceptBooking(bookingId: string, artistId: string): Promise<Booking> {
+    await this.getAndValidateBooking(bookingId, artistId, [
+      BookingStatus.ASSIGNED,
+    ]);
 
-      return updatedBooking;
-    }
+    return this.prisma.booking.update({
+      where: { id: bookingId },
+      data: { status: BookingStatus.ACCEPTED },
+    });
+  }
+
+  async rejectBooking(bookingId: string, artistId: string): Promise<Booking> {
+    await this.getAndValidateBooking(bookingId, artistId, [
+      BookingStatus.ASSIGNED,
+    ]);
+
+    const updatedBooking = await this.prisma.booking.update({
+      where: { id: bookingId },
+      data: { status: BookingStatus.REJECTED },
+    });
+
+    // Asynchronously find another artist
+    this.artistMatchingService.findAndAssignArtist(updatedBooking, [artistId]);
+
+    return updatedBooking;
+  }
+
+  async setEnRouteStatus(
+    bookingId: string,
+    artistId: string,
+  ): Promise<Booking> {
+    await this.getAndValidateBooking(bookingId, artistId, [
+      BookingStatus.ACCEPTED,
+    ]);
+
+    return this.prisma.booking.update({
+      where: { id: bookingId },
+      data: { status: BookingStatus.EN_ROUTE },
+    });
+  }
+
+  async completeBooking(bookingId: string, artistId: string): Promise<Booking> {
+    await this.getAndValidateBooking(bookingId, artistId, [
+      BookingStatus.ACCEPTED,
+      BookingStatus.EN_ROUTE,
+    ]);
+
+    return this.prisma.booking.update({
+      where: { id: bookingId },
+      data: { status: BookingStatus.COMPLETED },
+    });
   }
 }

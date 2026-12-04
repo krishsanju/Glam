@@ -11,7 +11,6 @@ import {
 import { AuthGuard } from '@nestjs/passport';
 import { BookingsService } from './bookings.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
-import { RespondToBookingDto } from './dto/respond-to-booking.dto';
 
 @Controller('bookings')
 export class BookingsController {
@@ -25,19 +24,35 @@ export class BookingsController {
     return this.bookingsService.createBooking(userId, createBookingDto);
   }
 
-  @Post(':id/respond')
+  @Post(':id/accept')
   @UseGuards(AuthGuard('jwt-artist'))
   @HttpCode(HttpStatus.OK)
-  async respond(
-    @Param('id') bookingId: string,
-    @Request() req,
-    @Body() respondToBookingDto: RespondToBookingDto,
-  ) {
+  async accept(@Param('id') bookingId: string, @Request() req) {
     const artistId = req.user.id;
-    return this.bookingsService.respondToBooking(
-      bookingId,
-      artistId,
-      respondToBookingDto.status,
-    );
+    return this.bookingsService.acceptBooking(bookingId, artistId);
+  }
+
+  @Post(':id/reject')
+  @UseGuards(AuthGuard('jwt-artist'))
+  @HttpCode(HttpStatus.OK)
+  async reject(@Param('id') bookingId: string, @Request() req) {
+    const artistId = req.user.id;
+    return this.bookingsService.rejectBooking(bookingId, artistId);
+  }
+
+  @Post(':id/en-route')
+  @UseGuards(AuthGuard('jwt-artist'))
+  @HttpCode(HttpStatus.OK)
+  async setEnRoute(@Param('id') bookingId: string, @Request() req) {
+    const artistId = req.user.id;
+    return this.bookingsService.setEnRouteStatus(bookingId, artistId);
+  }
+
+  @Post(':id/complete')
+  @UseGuards(AuthGuard('jwt-artist'))
+  @HttpCode(HttpStatus.OK)
+  async complete(@Param('id') bookingId: string, @Request() req) {
+    const artistId = req.user.id;
+    return this.bookingsService.completeBooking(bookingId, artistId);
   }
 }
