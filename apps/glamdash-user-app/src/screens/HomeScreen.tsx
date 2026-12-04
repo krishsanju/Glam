@@ -1,11 +1,11 @@
-import React, {useState} from 'react';
-import {View, StyleSheet, ActivityIndicator, Text, Alert} from 'react-native';
-import MapView, {PROVIDER_GOOGLE, Region} from 'react-native-maps';
-import {StyledButton} from '../components/StyledButton';
-import {useLocation} from '../hooks/useLocation';
+import React, { useState, useEffect } from 'react';
+import { View, StyleSheet, ActivityIndicator, Text, Alert } from 'react-native';
+import MapView, { PROVIDER_GOOGLE, Region } from 'react-native-maps';
+import { StyledButton } from '../components/StyledButton';
+import { useLocation } from '../hooks/useLocation';
 import * as bookingService from '../services/bookingService';
-
-type BookingStatus = 'idle' | 'searching' | 'error';
+import { useBooking } from '../context/BookingContext';
+import { BookingStatusView } from '../components/BookingStatusView';
 
 // Default region for when location is not yet available
 const DEFAULT_REGION: Region = {
@@ -22,11 +22,26 @@ export const HomeScreen = () => {
     error: locationError,
     getCurrentLocation,
   } = useLocation();
-  const [bookingStatus, setBookingStatus] = useState<BookingStatus>('idle');
+  const { activeBooking, setBooking } = useBooking();
+  const [isBooking, setIsBooking] = useState(false);
+  const [isFetchingBooking, setIsFetchingBooking] = useState(true);
+
+  useEffect(() => {
+    const fetchActiveBooking = async () => {
+      const booking = await bookingService.getActiveBooking();
+      if (booking) {
+        setBooking(booking);
+      }
+      setIsFetchingBooking(false);
+    };
+
+    fetchActiveBooking();
+  }, [setBooking]);
 
   const handleBookNow = async () => {
-    // Refresh location to get the most current one for booking
-    await getCurrentLocation();
+    if (!location) {
+      await getCurrentLocation();
+    }
 
     if (!location) {
       Alert.alert(
@@ -37,24 +52,21 @@ export const HomeScreen = () => {
       return;
     }
 
-    setBookingStatus('searching');
+    setIsBooking(true);
     try {
-      const booking = await bookingService.createBooking({
+      const newBooking = await bookingService.createBooking({
         latitude: location.coords.latitude,
         longitude: location.coords.longitude,
       });
-      console.log('Booking created:', booking);
-      // The requirement is to show 'Finding an artist...'. The API call already returns,
-      // and the matching is async. So we stay in this state until we get an update
-      // (which will be handled in a future ticket, e.g., GLAM-16).
+      setBooking(newBooking);
     } catch (error) {
       Alert.alert(
         'Booking Failed',
         'Could not request a booking. Please try again.',
       );
-      setBookingStatus('error');
-      // Reset to idle after showing error
-      setTimeout(() => setBookingStatus('idle'), 2000);
+      setBooking(null);
+    } finally {
+      setIsBooking(false);
     }
   };
 
@@ -70,30 +82,34 @@ export const HomeScreen = () => {
     return DEFAULT_REGION;
   };
 
+  if (isFetchingBooking || (locationLoading && !location)) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" />
+        <Text style={styles.loadingText}>Getting things ready...</Text>
+      </View>
+    );
+  }
+
+  if (activeBooking) {
+    return <BookingStatusView />;
+  }
+
   return (
     <View style={styles.container}>
-      {locationLoading && !location ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" />
-          <Text style={styles.loadingText}>Getting your location...</Text>
-        </View>
-      ) : (
-        <MapView
-          provider={PROVIDER_GOOGLE}
-          style={styles.map}
-          region={getRegion()}
-          showsUserLocation
-          followsUserLocation
-        />
-      )}
+      <MapView
+        provider={PROVIDER_GOOGLE}
+        style={styles.map}
+        region={getRegion()}
+        showsUserLocation
+        followsUserLocation
+      />
       <View style={styles.buttonContainer}>
         <StyledButton
-          title={
-            bookingStatus === 'searching' ? 'Finding an artist...' : 'Book Now'
-          }
+          title={isBooking ? 'Finding an artist...' : 'Book Now'}
           onPress={handleBookNow}
-          loading={bookingStatus === 'searching'}
-          disabled={bookingStatus === 'searching' || locationLoading}
+          loading={isBooking}
+          disabled={isBooking || locationLoading}
         />
       </View>
     </View>

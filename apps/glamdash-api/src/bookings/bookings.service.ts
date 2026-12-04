@@ -7,12 +7,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { Booking, BookingStatus } from '@prisma/client';
 import { ArtistMatchingService } from '../artist-matching/artist-matching.service';
+import { NotificationsGateway } from '../notifications/notifications.gateway';
 
 @Injectable()
 export class BookingsService {
   constructor(
     private prisma: PrismaService,
     private artistMatchingService: ArtistMatchingService,
+    private notificationsGateway: NotificationsGateway,
   ) {}
 
   async createBooking(
@@ -35,6 +37,35 @@ export class BookingsService {
     this.artistMatchingService.findAndAssignArtist(booking);
 
     return booking;
+  }
+
+  async findActiveBookingForUser(userId: string): Promise<Booking | null> {
+    const activeBooking = await this.prisma.booking.findFirst({
+      where: {
+        userId,
+        NOT: {
+          status: {
+            in: [BookingStatus.COMPLETED, BookingStatus.CANCELLED],
+          },
+        },
+      },
+      include: {
+        artist: true,
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+    return activeBooking;
+  }
+
+  async findActiveBookingByArtist(artistId: string): Promise<Booking | null> {
+    return this.prisma.booking.findFirst({
+      where: {
+        artistId,
+        status: BookingStatus.EN_ROUTE,
+      },
+    });
   }
 
   private async getAndValidateBooking(
@@ -72,10 +103,19 @@ export class BookingsService {
       BookingStatus.ASSIGNED,
     ]);
 
-    return this.prisma.booking.update({
+    const updatedBooking = await this.prisma.booking.update({
       where: { id: bookingId },
       data: { status: BookingStatus.ACCEPTED },
+      include: { artist: true },
     });
+
+    this.notificationsGateway.sendNotificationToUser(
+      updatedBooking.userId,
+      'booking:updated',
+      updatedBooking,
+    );
+
+    return updatedBooking;
   }
 
   async rejectBooking(bookingId: string, artistId: string): Promise<Booking> {
@@ -102,21 +142,63 @@ export class BookingsService {
       BookingStatus.ACCEPTED,
     ]);
 
-    return this.prisma.booking.update({
+    const updatedBooking = await this.prisma.booking.update({
       where: { id: bookingId },
       data: { status: BookingStatus.EN_ROUTE },
+      include: { artist: true },
     });
+
+    this.notificationsGateway.sendNotificationToUser(
+      updatedBooking.userId,
+      'booking:updated',
+      updatedBooking,
+    );
+
+    return updatedBooking;
+  }
+
+  async setArrivedStatus(
+    bookingId: string,
+    artistId: string,
+  ): Promise<Booking> {
+    await this.getAndValidateBooking(bookingId, artistId, [
+      BookingStatus.EN_ROUTE,
+    ]);
+
+    const updatedBooking = await this.prisma.booking.update({
+      where: { id: bookingId },
+      data: { status: BookingStatus.ARRIVED },
+      include: { artist: true },
+    });
+
+    this.notificationsGateway.sendNotificationToUser(
+      updatedBooking.userId,
+      'booking:updated',
+      updatedBooking,
+    );
+
+    return updatedBooking;
   }
 
   async completeBooking(bookingId: string, artistId: string): Promise<Booking> {
     await this.getAndValidateBooking(bookingId, artistId, [
       BookingStatus.ACCEPTED,
       BookingStatus.EN_ROUTE,
+      BookingStatus.ARRIVED,
     ]);
 
-    return this.prisma.booking.update({
+    const updatedBooking = await this.prisma.booking.update({
       where: { id: bookingId },
       data: { status: BookingStatus.COMPLETED },
+      include: { artist: true },
     });
+
+    this.notificationsGateway.sendNotificationToUser(
+      updatedBooking.userId,
+      'booking:updated',
+      updatedBooking,
+    );
+
+    return updatedBooking;
   }
 }

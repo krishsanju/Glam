@@ -76,28 +76,35 @@ export class ArtistMatchingService {
               artistId: artistId,
               status: BookingStatus.ASSIGNED,
             },
-            include: { user: true }, // Include user for notification payload
+            include: { user: true, artist: true }, // Include user and artist for notification payloads
           });
 
           this.logger.log(
             `Successfully assigned artist ${artistId} to booking ${booking.id}.`,
           );
 
+          // Notify the user that an artist has been assigned
+          this.notificationsGateway.sendNotificationToUser(
+            updatedBooking.userId,
+            'booking:assigned',
+            updatedBooking,
+          );
+
           // Calculate mock travel time (average speed: 40 km/h)
           const travelTimeMinutes = Math.round((distance / 40) * 60);
 
-          const notificationPayload = {
+          const artistNotificationPayload = {
             booking: updatedBooking,
             travelTime: `${travelTimeMinutes} min`,
           };
 
-          // Send notifications
+          // Send notifications to artist
           this.notificationsGateway.sendNotificationToArtist(
             artistId,
             'newBooking',
-            notificationPayload,
+            artistNotificationPayload,
           );
-          this.pushNotificationService.send(artistId, notificationPayload);
+          this.pushNotificationService.send(artistId, artistNotificationPayload);
         } else {
           this.logger.log(
             `No available artists found for booking ${booking.id}. It will remain pending.`,

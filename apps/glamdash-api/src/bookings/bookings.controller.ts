@@ -7,6 +7,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Get,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { BookingsService } from './bookings.service';
@@ -22,6 +23,13 @@ export class BookingsController {
   async create(@Request() req, @Body() createBookingDto: CreateBookingDto) {
     const userId = req.user.id;
     return this.bookingsService.createBooking(userId, createBookingDto);
+  }
+
+  @Get('me/active')
+  @UseGuards(AuthGuard('jwt'))
+  async getActiveBooking(@Request() req) {
+    const userId = req.user.id;
+    return this.bookingsService.findActiveBookingForUser(userId);
   }
 
   @Post(':id/accept')
@@ -46,6 +54,14 @@ export class BookingsController {
   async setEnRoute(@Param('id') bookingId: string, @Request() req) {
     const artistId = req.user.id;
     return this.bookingsService.setEnRouteStatus(bookingId, artistId);
+  }
+
+  @Post(':id/arrive')
+  @UseGuards(AuthGuard('jwt-artist'))
+  @HttpCode(HttpStatus.OK)
+  async setArrived(@Param('id') bookingId: string, @Request() req) {
+    const artistId = req.user.id;
+    return this.bookingsService.setArrivedStatus(bookingId, artistId);
   }
 
   @Post(':id/complete')

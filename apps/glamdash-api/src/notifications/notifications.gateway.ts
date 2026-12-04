@@ -23,6 +23,7 @@ export class NotificationsGateway
 
   private readonly logger = new Logger(NotificationsGateway.name);
   private artistSocketMap = new Map<string, string>();
+  private userSocketMap = new Map<string, string>();
 
   constructor(
     private jwtService: JwtService,
@@ -44,9 +45,17 @@ export class NotificationsGateway
         secret: this.configService.get<string>('JWT_SECRET'),
       });
 
-      const artistId = payload.sub;
-      this.artistSocketMap.set(artistId, client.id);
-      this.logger.log(`Artist connected: ${artistId}, socket: ${client.id}`);
+      const id = payload.sub;
+      const clientType = client.handshake.query.clientType;
+
+      if (clientType === 'user') {
+        this.userSocketMap.set(id, client.id);
+        this.logger.log(`User connected: ${id}, socket: ${client.id}`);
+      } else {
+        // Default to artist for backward compatibility
+        this.artistSocketMap.set(id, client.id);
+        this.logger.log(`Artist connected: ${id}, socket: ${client.id}`);
+      }
     } catch (error) {
       this.logger.error(`Connection failed: ${error.message}`);
       client.disconnect();
@@ -54,12 +63,21 @@ export class NotificationsGateway
   }
 
   handleDisconnect(client: Socket) {
-    // Find artistId by socketId and remove from map
+    // Find and remove from artist map
     for (const [artistId, socketId] of this.artistSocketMap.entries()) {
       if (socketId === client.id) {
         this.artistSocketMap.delete(artistId);
         this.logger.log(`Artist disconnected: ${artistId}`);
-        break;
+        return;
+      }
+    }
+
+    // Find and remove from user map
+    for (const [userId, socketId] of this.userSocketMap.entries()) {
+      if (socketId === client.id) {
+        this.userSocketMap.delete(userId);
+        this.logger.log(`User disconnected: ${userId}`);
+        return;
       }
     }
   }
@@ -72,6 +90,18 @@ export class NotificationsGateway
     } else {
       this.logger.warn(
         `Could not send notification. Artist ${artistId} not connected.`,
+      );
+    }
+  }
+
+  sendNotificationToUser(userId: string, event: string, data: any) {
+    const socketId = this.userSocketMap.get(userId);
+    if (socketId) {
+      this.server.to(socketId).emit(event, data);
+      this.logger.log(`Sent event '${event}' to user ${userId}`);
+    } else {
+      this.logger.warn(
+        `Could not send notification. User ${userId} not connected.`,
       );
     }
   }
