@@ -23,7 +23,23 @@ yarn-error.log*
 # local env files
 .env
 .env.test
+.env*
 
 # prisma
 /prisma/dev.db
 /prisma/dev.db-journal
+
+# Mobile App Specific
+# React Native
+/android/build
+/android/app/build
+/android/.gradle
+/android/app/src/main/assets/index.android.bundle
+/ios/build
+*.apk
+*.aab
+*.ipa
+
+# IDE files
+.idea/
+*.iml

@@ -1,56 +1,58 @@
-# GlamDash API
+# GlamDash Monorepo
 
-This is the backend service for the GlamDash application.
+This repository is a monorepo containing the source code for the GlamDash project.
 
 ## Description
 
-This repository contains the source code for the GlamDash API, built with [NestJS](https://nestjs.com/), a progressive Node.js framework for building efficient, reliable and scalable server-side applications.
+GlamDash is an on-demand mobile application that connects users with nearby makeup artists for immediate service at their location.
 
-## Installation
+This repository contains the following applications:
+
+- `apps/glamdash-api`: The backend service for the GlamDash application, built with [NestJS](https://nestjs.com/).
+- `apps/glamdash-user-app`: The customer-facing mobile application, built with React Native.
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js
+- npm or yarn
+
+### Installation
+
+Clone the repository and install dependencies from the root directory:
 
 ```bash
+$ git clone <repository-url>
+$ cd glam
 $ npm install
 ```
 
-## Configuration
+This will install dependencies for all applications in the monorepo.
 
-Create a `.env` file in the root directory and add your database connection string. A template is provided below:
+## Running the Apps
 
-```
-DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE?schema=public"
-```
+### API (`glamdash-api`)
 
-## Running the app
+To run the backend API in development mode:
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+# From the root directory
+$ npm run start:dev --workspace=glamdash-api
 ```
 
-## Test
+### User App (`glamdash-user-app`)
+
+To run the mobile application (requires a configured mobile development environment):
 
 ```bash
-# unit tests
-$ npm run test
+# From the root directory
+# For Android
+$ npm run android --workspace=glamdash-user-app
 
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+# For iOS
+$ npm run ios --workspace=glamdash-user-app
 ```
-
-## Stay in touch
-
-- Author - GlamDash Team
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
 
 ## License
 
