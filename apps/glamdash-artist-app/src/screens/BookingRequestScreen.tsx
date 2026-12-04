@@ -12,29 +12,56 @@ import { useBooking } from '../context/BookingContext';
 import { StyledButton } from '../components/StyledButton';
 import * as bookingService from '../services/bookingService';
 import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { RootStackParamList } from '../navigation/AppNavigator';
+
+type BookingRequestScreenNavigationProp = StackNavigationProp<
+  RootStackParamList,
+  'BookingRequest'
+>;
 
 export const BookingRequestScreen = () => {
-  const { currentBookingRequest, clearBookingRequest } = useBooking();
+  const {
+    currentBookingRequest,
+    clearBookingRequest,
+    setActiveBooking,
+  } = useBooking();
   const [isLoading, setIsLoading] = useState(false);
-  const navigation = useNavigation();
+  const [action, setAction] = useState<'ACCEPT' | 'REJECT' | null>(null);
+  const navigation = useNavigation<BookingRequestScreenNavigationProp>();
 
-  const handleResponse = async (status: 'ACCEPTED' | 'REJECTED') => {
+  const handleAccept = async () => {
     if (!currentBookingRequest) return;
 
+    setAction('ACCEPT');
     setIsLoading(true);
     try {
-      await bookingService.respondToBooking(
+      const acceptedBooking = await bookingService.acceptBooking(
         currentBookingRequest.booking.id,
-        status,
       );
-      // If accepted, navigate to a different screen in a future ticket (GLAM-17)
-      // For now, just close the modal for both cases.
+      setActiveBooking(acceptedBooking);
+      clearBookingRequest();
+      navigation.replace('ActiveBooking');
+    } catch (error) {
+      Alert.alert('Error', 'Could not accept the booking. Please try again.');
+      setIsLoading(false);
+    }
+  };
+
+  const handleReject = async () => {
+    if (!currentBookingRequest) return;
+
+    setAction('REJECT');
+    setIsLoading(true);
+    try {
+      await bookingService.rejectBooking(currentBookingRequest.booking.id);
       clearBookingRequest();
       if (navigation.canGoBack()) {
         navigation.goBack();
       }
     } catch (error) {
-      Alert.alert('Error', 'Could not respond to the booking. Please try again.');
+      Alert.alert('Error', 'Could not reject the booking. Please try again.');
+    } finally {
       setIsLoading(false);
     }
   };
@@ -84,14 +111,16 @@ export const BookingRequestScreen = () => {
       <View style={styles.buttonContainer}>
         <StyledButton
           title="Reject"
-          onPress={() => handleResponse('REJECTED')}
+          onPress={handleReject}
+          loading={isLoading && action === 'REJECT'}
           disabled={isLoading}
           style={styles.rejectButton}
         />
         <StyledButton
           title="Accept"
-          onPress={() => handleResponse('ACCEPTED')}
-          loading={isLoading}
+          onPress={handleAccept}
+          loading={isLoading && action === 'ACCEPT'}
+          disabled={isLoading}
           style={styles.acceptButton}
         />
       </View>

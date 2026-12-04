@@ -59,6 +59,31 @@ export class BookingsService {
     return activeBooking;
   }
 
+  async findActiveBookingForArtist(artistId: string): Promise<Booking | null> {
+    const activeBooking = await this.prisma.booking.findFirst({
+      where: {
+        artistId,
+        NOT: {
+          status: {
+            in: [
+              BookingStatus.PENDING,
+              BookingStatus.REJECTED,
+              BookingStatus.COMPLETED,
+              BookingStatus.CANCELLED,
+            ],
+          },
+        },
+      },
+      include: {
+        user: true,
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+    return activeBooking;
+  }
+
   async findActiveBookingByArtist(artistId: string): Promise<Booking | null> {
     return this.prisma.booking.findFirst({
       where: {
@@ -75,6 +100,7 @@ export class BookingsService {
   ): Promise<Booking> {
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
+      include: { user: true },
     });
 
     if (!booking) {
@@ -106,7 +132,7 @@ export class BookingsService {
     const updatedBooking = await this.prisma.booking.update({
       where: { id: bookingId },
       data: { status: BookingStatus.ACCEPTED },
-      include: { artist: true },
+      include: { artist: true, user: true },
     });
 
     this.notificationsGateway.sendNotificationToUser(
@@ -145,7 +171,7 @@ export class BookingsService {
     const updatedBooking = await this.prisma.booking.update({
       where: { id: bookingId },
       data: { status: BookingStatus.EN_ROUTE },
-      include: { artist: true },
+      include: { artist: true, user: true },
     });
 
     this.notificationsGateway.sendNotificationToUser(
@@ -168,7 +194,7 @@ export class BookingsService {
     const updatedBooking = await this.prisma.booking.update({
       where: { id: bookingId },
       data: { status: BookingStatus.ARRIVED },
-      include: { artist: true },
+      include: { artist: true, user: true },
     });
 
     this.notificationsGateway.sendNotificationToUser(
@@ -190,7 +216,7 @@ export class BookingsService {
     const updatedBooking = await this.prisma.booking.update({
       where: { id: bookingId },
       data: { status: BookingStatus.COMPLETED },
-      include: { artist: true },
+      include: { artist: true, user: true },
     });
 
     this.notificationsGateway.sendNotificationToUser(

@@ -32,6 +32,13 @@ export class BookingsController {
     return this.bookingsService.findActiveBookingForUser(userId);
   }
 
+  @Get('artist/me/active')
+  @UseGuards(AuthGuard('jwt-artist'))
+  async getActiveArtistBooking(@Request() req) {
+    const artistId = req.user.id;
+    return this.bookingsService.findActiveBookingForArtist(artistId);
+  }
+
   @Post(':id/accept')
   @UseGuards(AuthGuard('jwt-artist'))
   @HttpCode(HttpStatus.OK)
