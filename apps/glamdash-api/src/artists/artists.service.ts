@@ -28,4 +28,15 @@ export class ArtistsService {
       data: artistData,
     });
   }
+
+  async update(params: {
+    where: Prisma.ArtistWhereUniqueInput;
+    data: Prisma.ArtistUpdateInput;
+  }): Promise<Artist> {
+    const { where, data } = params;
+    return this.prisma.artist.update({
+      data,
+      where,
+    });
+  }
 }
