@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  password  String
+  firstName String?
+  lastName  String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  bookings  Booking[]
+}
+
+model Artist {
+  id                 String                   @id @default(cuid())
+  email              String                   @unique
+  password           String
+  availabilityStatus ArtistAvailabilityStatus @default(OFFLINE)
+  latitude           Float?
+  longitude          Float?
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+  bookings           Booking[]
+}
+
+model Booking {
+  id            String        @id @default(cuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id])
+  artistId      String?
+  artist        Artist?       @relation(fields: [artistId], references: [id])
+  status        BookingStatus @default(PENDING)
+  userLatitude  Float
+  userLongitude Float
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+enum ArtistAvailabilityStatus {
+  ONLINE
+  OFFLINE
+}
+
+enum BookingStatus {
+  PENDING
+  ASSIGNED
+  ACCEPTED
+  REJECTED
+  EN_ROUTE
+  ARRIVED
+  COMPLETED
+  CANCELLED
+}

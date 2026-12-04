@@ -1,0 +1,33 @@
+apply plugin: "com.android.application"
+
+import com.android.build.application.internal.api.BaseVariantOutputImpl
+
+android {
+    compileSdkVersion 33
+
+    defaultConfig {
+        applicationId "com.glamdash.artistapp"
+        minSdkVersion 21
+        targetSdkVersion 33
+        versionCode 1
+        versionName "1.0"
+    }
+    signingConfigs {
+        release {
+            // Keystore configuration for release builds
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(dir: "libs", include: ["*.jar"])
+    implementation "com.facebook.react:react-native:+" // From node_modules
+}
+
+apply from: "../../../../node_modules/react-native/react.gradle"

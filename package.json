@@ -1,0 +1,12 @@
+{
+  "name": "glamdash-monorepo",
+  "version": "0.0.1",
+  "description": "GlamDash Monorepo",
+  "author": "GlamDash Team",
+  "private": true,
+  "license": "UNLICENSED",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {}
+}
