@@ -8,5 +8,6 @@ import { ArtistMatchingModule } from '../artist-matching/artist-matching.module'
   imports: [PrismaModule, ArtistMatchingModule],
   controllers: [BookingsController],
   providers: [BookingsService],
+  exports: [BookingsService],
 })
 export class BookingsModule {}

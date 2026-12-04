@@ -8,6 +8,7 @@ import { AuthModule } from './auth/auth.module';
 import { ArtistsModule } from './artists/artists.module';
 import { ArtistAuthModule } from './artist-auth/artist-auth.module';
 import { BookingsModule } from './bookings/bookings.module';
+import { NotificationsModule } from './notifications/notifications.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { BookingsModule } from './bookings/bookings.module';
     ArtistsModule,
     ArtistAuthModule,
     BookingsModule,
+    NotificationsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

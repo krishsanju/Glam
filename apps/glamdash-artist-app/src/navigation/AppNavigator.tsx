@@ -1,15 +1,23 @@
 import React from 'react';
-import {createStackNavigator} from '@react-navigation/stack';
-import {useAuth} from '../context/AuthContext';
-import {LoginScreen} from '../screens/LoginScreen';
-import {SignUpScreen} from '../screens/SignUpScreen';
-import {HomeScreen} from '../screens/HomeScreen';
-import {View, ActivityIndicator, StyleSheet} from 'react-native';
+import { createStackNavigator } from '@react-navigation/stack';
+import { useAuth } from '../context/AuthContext';
+import { LoginScreen } from '../screens/LoginScreen';
+import { SignUpScreen } from '../screens/SignUpScreen';
+import { HomeScreen } from '../screens/HomeScreen';
+import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { BookingRequestScreen } from '../screens/BookingRequestScreen';
 
-const Stack = createStackNavigator();
+export type RootStackParamList = {
+  Home: undefined;
+  Login: undefined;
+  SignUp: undefined;
+  BookingRequest: undefined; // No params needed as we use context
+};
+
+const Stack = createStackNavigator<RootStackParamList>();
 
 const AuthStack = () => (
-  <Stack.Navigator screenOptions={{headerShown: false}}>
+  <Stack.Navigator screenOptions={{ headerShown: false }}>
     <Stack.Screen name="Login" component={LoginScreen} />
     <Stack.Screen name="SignUp" component={SignUpScreen} />
   </Stack.Navigator>
@@ -17,12 +25,17 @@ const AuthStack = () => (
 
 const AppStack = () => (
   <Stack.Navigator>
-    <Stack.Screen name="Home" component={HomeScreen} />
+    <Stack.Group>
+      <Stack.Screen name="Home" component={HomeScreen} />
+    </Stack.Group>
+    <Stack.Group screenOptions={{ presentation: 'modal', headerShown: false }}>
+      <Stack.Screen name="BookingRequest" component={BookingRequestScreen} />
+    </Stack.Group>
   </Stack.Navigator>
 );
 
 export const AppNavigator = () => {
-  const {userToken, isLoading} = useAuth();
+  const { userToken, isLoading } = useAuth();
 
   if (isLoading) {
     return (

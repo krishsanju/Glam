@@ -1,60 +1,93 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Booking, BookingStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsGateway } from '../notifications/notifications.gateway';
+import { PushNotificationService } from '../notifications/push-notification.service';
 
 @Injectable()
 export class ArtistMatchingService {
   private readonly logger = new Logger(ArtistMatchingService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private notificationsGateway: NotificationsGateway,
+    private pushNotificationService: PushNotificationService,
+  ) {}
 
-  async findAndAssignArtist(booking: Booking): Promise<void> {
+  async findAndAssignArtist(
+    booking: Booking,
+    excludeArtistIds: string[] = [],
+  ): Promise<void> {
     this.logger.log(`Starting artist matching for booking: ${booking.id}`);
 
     try {
       await this.prisma.$transaction(async (tx) => {
+        const exclusionClause = 
+          excludeArtistIds.length > 0
+            ? Prisma.sql`AND id NOT IN (${Prisma.join(excludeArtistIds)})`
+            : Prisma.empty;
+
         // Find the closest online artist using a raw query with Haversine formula
         // and lock the row for update to prevent race conditions.
-        const result: { id: string }[] = await tx.$queryRaw(
+        const result: { id: string; distance: number }[] = await tx.$queryRaw(
           Prisma.sql`
             SELECT
-              id
-            FROM
-              "Artist"
-            WHERE
-              "availabilityStatus" = 'ONLINE' AND latitude IS NOT NULL AND longitude IS NOT NULL
-            ORDER BY
-              -- Haversine formula for distance in kilometers
+              id,
               6371 * acos(
                 cos(radians(${booking.userLatitude}))
                 * cos(radians(latitude))
                 * cos(radians(longitude) - radians(${booking.userLongitude}))
                 + sin(radians(${booking.userLatitude}))
                 * sin(radians(latitude))
-              ) ASC
+              ) as distance
+            FROM
+              "Artist"
+            WHERE
+              "availabilityStatus" = 'ONLINE' AND latitude IS NOT NULL AND longitude IS NOT NULL
+              ${exclusionClause}
+            ORDER BY
+              distance ASC
             LIMIT 1
             FOR UPDATE SKIP LOCKED;
           `,
         );
 
         if (result.length > 0) {
-          const artistId = result[0].id;
+          const { id: artistId, distance } = result[0];
           this.logger.log(
             `Found closest artist ${artistId} for booking ${booking.id}. Assigning...`,
           );
 
           // Assign the artist to the booking
-          await tx.booking.update({
+          const updatedBooking = await tx.booking.update({
             where: { id: booking.id },
             data: {
               artistId: artistId,
               status: BookingStatus.ASSIGNED,
             },
+            include: { user: true }, // Include user for notification payload
           });
 
           this.logger.log(
             `Successfully assigned artist ${artistId} to booking ${booking.id}.`,
           );
+
+          // Calculate mock travel time (average speed: 40 km/h)
+          const travelTimeMinutes = Math.round((distance / 40) * 60);
+
+          const notificationPayload = {
+            booking: updatedBooking,
+            travelTime: `${travelTimeMinutes} min`,
+          };
+
+          // Send notifications
+          this.notificationsGateway.sendNotificationToArtist(
+            artistId,
+            'newBooking',
+            notificationPayload,
+          );
+          this.pushNotificationService.send(artistId, notificationPayload);
+
         } else {
           this.logger.log(
             `No available artists found for booking ${booking.id}. It will remain pending.`,
