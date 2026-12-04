@@ -1,0 +1,88 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 50;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A3F32F3129434E8A0084C868 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = A3F32F3029434E8A0084C868 /* main.m */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A3F32F2D29434E8A0084C868 /* glamdash_artist_app.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = glamdash_artist_app.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A3F32F3029434E8A0084C868 /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
+		A3F32F3529434E8A0084C868 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		A3F32F2729434E8A0084C868 = {isa = PBXGroup; children = (A3F32F2C29434E8A0084C868 /* glamdash_artist_app */, A3F32F2B29434E8A0084C868 /* Products */, ); sourceTree = "<group>"; };
+		A3F32F2B29434E8A0084C868 /* Products */ = {isa = PBXGroup; children = (A3F32F2D29434E8A0084C868 /* glamdash_artist_app.app */, ); name = Products; sourceTree = "<group>"; };
+		A3F32F2C29434E8A0084C868 /* glamdash_artist_app */ = {isa = PBXGroup; children = (A3F32F3029434E8A0084C868 /* main.m */, A3F32F3529434E8A0084C868 /* Info.plist */, ); path = glamdash_artist_app; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A3F32F2A29434E8A0084C868 /* glamdash_artist_app */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A3F32F3829434E8A0084C868 /* Build configuration list for PBXNativeTarget "glamdash_artist_app" */;
+			buildPhases = (
+			);
+			buildRules = ( );
+			dependencies = ( );
+			name = glamdash_artist_app;
+			productName = glamdash_artist_app;
+			productReference = A3F32F2D29434E8A0084C868 /* glamdash_artist_app.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A3F32F2829434E8A0084C868 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {LastUpgradeCheck = 1240; };
+			buildConfigurationList = A3F32F2929434E8A0084C868 /* Build configuration list for PBXProject "glamdash_artist_app" */;
+			compatibilityVersion = "Xcode 3.2";
+			mainGroup = A3F32F2729434E8A0084C868;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (A3F32F2A29434E8A0084C868 /* glamdash_artist_app */, );
+		};
+/* End PBXProject section */
+
+/* Begin XCBuildConfiguration section */
+		A3F32F3629434E8A0084C868 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.glamdash.artistapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		A3F32F3729434E8A0084C868 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.glamdash.artistapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A3F32F2929434E8A0084C868 /* Build configuration list for PBXProject "glamdash_artist_app" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A3F32F3629434E8A0084C868 /* Debug */, A3F32F3729434E8A0084C868 /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A3F32F3829434E8A0084C868 /* Build configuration list for PBXNativeTarget "glamdash_artist_app" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A3F32F3629434E8A0084C868 /* Debug */, A3F32F3729434E8A0084C868 /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A3F32F2829434E8A0084C868 /* Project object */;
+}

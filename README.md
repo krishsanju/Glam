@@ -10,6 +10,7 @@ This repository contains the following applications:
 
 - `apps/glamdash-api`: The backend service for the GlamDash application, built with [NestJS](https://nestjs.com/).
 - `apps/glamdash-user-app`: The customer-facing mobile application, built with React Native.
+- `apps/glamdash-artist-app`: The artist-facing mobile application, built with React Native.
 
 ## Getting Started
 
@@ -52,6 +53,19 @@ $ npm run android --workspace=glamdash-user-app
 
 # For iOS
 $ npm run ios --workspace=glamdash-user-app
+```
+
+### Artist App (`glamdash-artist-app`)
+
+To run the mobile application (requires a configured mobile development environment):
+
+```bash
+# From the root directory
+# For Android
+$ npm run android --workspace=glamdash-artist-app
+
+# For iOS
+$ npm run ios --workspace=glamdash-artist-app
 ```
 
 ## License
